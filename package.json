@@ -12,5 +12,8 @@
     "@types/node": "^26.6.12",
     "typescript": "^5.5.2",
     "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.12.2"
   }
 }

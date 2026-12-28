@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Morning News</title>
+<style>
+	body {
+		font-family: system-ui;
+		max-width: 700px;
+		margin: auto;
+		padding: 16px;
+		line-height: 1.5;
+	}
+	article {
+		border: 1px solid #ccc;
+		border-radius: 8px;
+		padding: 12px;
+		margin: 10px 0;
+	}
+	small {
+		color: #666;
+	}
+</style>
+<h1>Morning News</h1>
+<div id="app">Loading...</div>
+<script>
+	const app = document.getElementById('app');
+	const add = (parent, tag, text) => {
+		const el = parent.appendChild(document.createElement(tag));
+		el.textContent = text;
+		return el;
+	};
+	fetch('/api/digest')
+		.then((r) => r.json())
+		.then(({ items, terms }) => {
+			app.textContent = items.length ? '' : 'No news yet.';
+			const sections = { High: 'Must read', Watch: 'Watch carefully', Background: 'Background' };
+			for (const [level, heading] of Object.entries(sections)) {
+				add(app, 'h2', heading);
+				for (const n of items.filter((i) => i.importance === level)) {
+					const card = add(app, 'article', '');
+					const link = add(card, 'a', n.title);
+					if (n.link.startsWith('http')) link.href = n.link;
+					link.target = '_blank';
+					add(card, 'p', n.why_it_matters);
+					add(card, 'small', n.sentiment + ' · ' + n.sectors);
+				}
+			}
+			add(app, 'h2', 'Terms to learn');
+			for (const t of terms) add(app, 'p', t.term + ': ' + t.meaning);
+		})
+		.catch(() => (app.textContent = 'Could not load the news.'));
+</script>
