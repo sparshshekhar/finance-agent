@@ -1,52 +1,261 @@
 <!doctype html>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Morning News</title>
-<style>
-	body {
-		font-family: system-ui;
-		max-width: 700px;
-		margin: auto;
-		padding: 16px;
-		line-height: 1.5;
-	}
-	article {
-		border: 1px solid #ccc;
-		border-radius: 8px;
-		padding: 12px;
-		margin: 10px 0;
-	}
-	small {
-		color: #666;
-	}
-</style>
-<h1>Morning News</h1>
-<div id="app">Loading...</div>
-<script>
-	const app = document.getElementById('app');
-	const add = (parent, tag, text) => {
-		const el = parent.appendChild(document.createElement(tag));
-		el.textContent = text;
-		return el;
-	};
-	fetch('/api/digest')
-		.then((r) => r.json())
-		.then(({ items, terms }) => {
-			app.textContent = items.length ? '' : 'No news yet.';
-			const sections = { High: 'Must read', Watch: 'Watch carefully', Background: 'Background' };
-			for (const [level, heading] of Object.entries(sections)) {
-				add(app, 'h2', heading);
-				for (const n of items.filter((i) => i.importance === level)) {
-					const card = add(app, 'article', '');
-					const link = add(card, 'a', n.title);
-					if (n.link.startsWith('http')) link.href = n.link;
-					link.target = '_blank';
-					add(card, 'p', n.why_it_matters);
-					add(card, 'small', n.sentiment + ' · ' + n.sectors);
-				}
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="theme-color" content="#fffdf9" />
+		<title>Morning News</title>
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Serif+4:wght@400;600&display=swap"
+		/>
+		<style>
+			:root {
+				color-scheme: light;
+				--o: #d35400;
+				--ink: #1c1a17;
+				--soft: #6b645a;
+				--line: #d9d2c5;
 			}
-			add(app, 'h2', 'Terms to learn');
-			for (const t of terms) add(app, 'p', t.term + ': ' + t.meaning);
-		})
-		.catch(() => (app.textContent = 'Could not load the news.'));
-</script>
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: #fffdf9;
+				color: var(--ink);
+				font:
+					17px/1.55 'Source Serif 4',
+					Georgia,
+					serif;
+			}
+			.wrap {
+				max-width: 680px;
+				margin: auto;
+				padding: 0 18px;
+			}
+			header {
+				text-align: center;
+				padding-top: calc(14px + env(safe-area-inset-top));
+			}
+			header p {
+				margin: 0;
+				font-size: 0.9rem;
+				color: var(--soft);
+			}
+			h1 {
+				font:
+					900 clamp(2.2rem, 11vw, 3.4rem)/1.1 'Playfair Display',
+					Georgia,
+					serif;
+				margin: 6px 0;
+				padding: 10px 0;
+				border-top: 3px solid var(--ink);
+				border-bottom: 1px solid var(--ink);
+			}
+			header #clock {
+				color: var(--o);
+				font-weight: 600;
+				font-size: 1rem;
+				padding: 2px 0 8px;
+			}
+			nav {
+				position: sticky;
+				top: 0;
+				z-index: 1;
+				background: #fffdf9;
+				border-top: 1px solid var(--ink);
+				border-bottom: 3px double var(--ink);
+				padding-top: env(safe-area-inset-top);
+			}
+			nav .wrap {
+				display: flex;
+				justify-content: safe center;
+				gap: 2px;
+				overflow-x: auto;
+				padding: 0 8px;
+			}
+			button {
+				font:
+					600 0.95rem 'Source Serif 4',
+					Georgia,
+					serif;
+				background: none;
+				border: 0;
+				color: var(--soft);
+				padding: 11px 8px;
+				white-space: nowrap;
+				cursor: pointer;
+			}
+			button[aria-selected='true'] {
+				color: var(--o);
+				text-decoration: underline;
+				text-underline-offset: 6px;
+				text-decoration-thickness: 2px;
+			}
+			main {
+				padding-bottom: 40px;
+			}
+			#tone {
+				font-style: italic;
+				font-size: 0.9rem;
+				color: var(--soft);
+				text-align: center;
+			}
+			article {
+				padding: 18px 0;
+				border-bottom: 1px solid var(--line);
+			}
+			.kicker {
+				margin: 0 0 4px;
+				color: var(--o);
+				font-size: 0.75rem;
+				font-weight: 600;
+				letter-spacing: 0.08em;
+				text-transform: uppercase;
+			}
+			h2 {
+				font:
+					700 1.25rem/1.3 'Playfair Display',
+					Georgia,
+					serif;
+				margin: 0 0 8px;
+			}
+			h2 a {
+				color: inherit;
+				text-decoration: none;
+			}
+			h2 a:hover {
+				color: var(--o);
+			}
+			article p {
+				margin: 0 0 8px;
+			}
+			.lead {
+				border-bottom: 3px double var(--ink);
+				padding-top: 6px;
+			}
+			.lead h2 {
+				font-size: clamp(1.8rem, 8vw, 2.5rem);
+				font-weight: 900;
+				line-height: 1.15;
+			}
+			.lead > p:not(.kicker)::first-letter {
+				float: left;
+				font:
+					900 3.2rem/0.9 'Playfair Display',
+					Georgia,
+					serif;
+				color: var(--o);
+				margin: 4px 8px 0 0;
+			}
+			small {
+				color: var(--soft);
+				display: flex;
+				flex-wrap: wrap;
+				gap: 4px 14px;
+				clear: both;
+			}
+			.Positive b {
+				color: #08795a;
+			}
+			.Negative b {
+				color: #b3263b;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<div class="wrap">
+				<p id="date"></p>
+				<h1>The Morning Bell</h1>
+				<p id="clock"></p>
+			</div>
+		</header>
+		<nav><div class="wrap" id="tabs" role="tablist"></div></nav>
+		<main class="wrap">
+			<p id="tone"></p>
+			<div id="list">Loading today’s news…</div>
+		</main>
+		<script>
+			const $ = (id) => document.getElementById(id);
+			const add = (parent, tag, text = '', cls = '') => {
+				const el = parent.appendChild(document.createElement(tag));
+				el.textContent = text;
+				if (cls) el.className = cls;
+				return el;
+			};
+
+			function tick() {
+				const now = new Date(Date.now() + 5.5 * 3600000);
+				$('date').textContent = now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+				const day = now.getUTCDay(),
+					mins = now.getUTCHours() * 60 + now.getUTCMinutes();
+				const left = 555 - mins;
+				let text = 'Market closed';
+				if (day === 0 || day === 6) text = 'Weekend, market closed';
+				else if (left > 0) text = 'Market opens in ' + (left >= 60 ? Math.floor(left / 60) + 'h ' : '') + (left % 60) + 'm';
+				else if (mins < 930) text = 'Market is open';
+				$('clock').textContent = text;
+			}
+			tick();
+			setInterval(tick, 30000);
+
+			function show(name, data) {
+				for (const b of $('tabs').children) b.setAttribute('aria-selected', b.dataset.name === name);
+				const list = $('list');
+				list.textContent = '';
+				if (name === 'Terms') {
+					for (const t of data.terms) {
+						const card = add(list, 'article');
+						add(card, 'h2', t.term);
+						add(card, 'p', t.meaning);
+					}
+				} else {
+					for (const n of data.groups[name]) {
+						const card = add(list, 'article', '', n.sentiment);
+						const cut = n.title.lastIndexOf(' - ');
+						if (name === 'Must read' && !list.children[1]) card.classList.add('lead');
+						add(card, 'p', n.sectors, 'kicker');
+						const link = add(add(card, 'h2'), 'a', cut > 20 ? n.title.slice(0, cut) : n.title);
+						if (n.link.startsWith('http')) link.href = n.link;
+						link.target = '_blank';
+						link.rel = 'noopener';
+						add(card, 'p', n.why_it_matters);
+						const meta = add(card, 'small');
+						add(meta, 'b', n.sentiment);
+						if (cut > 20) add(meta, 'span', n.title.slice(cut + 3));
+					}
+				}
+				if (!list.children.length) list.textContent = 'Nothing in this section yet.';
+			}
+
+			fetch('/api/digest')
+				.then((r) => r.json())
+				.then(({ items, terms }) => {
+					const groups = { 'Must read': [], Watch: [], Background: [] };
+					for (const n of items) {
+						groups[n.importance === 'High' ? 'Must read' : n.importance === 'Watch' ? 'Watch' : 'Background'].push(n);
+					}
+					const data = { groups, terms: terms || [] };
+					const top = groups['Must read'].concat(groups.Watch);
+					const count = (s) => top.filter((n) => n.sentiment === s).length;
+					$('tone').textContent =
+						'Key stories: ' +
+						count('Positive') +
+						' positive, ' +
+						count('Negative') +
+						' negative. This is news tone, not a market forecast.';
+					for (const name of ['Must read', 'Watch', 'Background', 'Terms']) {
+						const total = name === 'Terms' ? data.terms.length : groups[name].length;
+						const b = add($('tabs'), 'button', name + ' (' + total + ')');
+						b.dataset.name = name;
+						b.setAttribute('role', 'tab');
+						b.onclick = () => show(name, data);
+					}
+					show('Must read', data);
+				})
+				.catch(() => ($('list').textContent = 'Could not load the news. Check your internet and reload.'));
+		</script>
+	</body>
+</html>
