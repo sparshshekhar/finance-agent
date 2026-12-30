@@ -21,7 +21,7 @@ export async function classify(env: Env) {
 	const terms: unknown[] = [];
 	for (let i = 0; i < results.length; i += 40) {
 		const batch = results.slice(i, i + 40);
-		const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent`, {
+		const res = await fetchWithRetry(`https://generativelanguage.googleapis.com/v1beta/models/${env.GEMINI_MODEL}:generateContent`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
 			body: JSON.stringify({
@@ -53,5 +53,16 @@ export async function classify(env: Env) {
 		await env.DB.prepare('INSERT OR REPLACE INTO digests (date, digest_json) VALUES (?,?)')
 			.bind(today, JSON.stringify({ terms: terms.slice(0, 5) }))
 			.run();
+	}
+
+	async function fetchWithRetry(url: string, options: RequestInit) {
+		let res = await fetch(url, options);
+		for (const wait of [5000, 20000]) {
+			if (![429, 500, 503].includes(res.status)) break;
+			console.log(`Gemini ${res.status}, retrying`);
+			await new Promise((done) => setTimeout(done, wait));
+			res = await fetch(url, options);
+		}
+		return res;
 	}
 }
